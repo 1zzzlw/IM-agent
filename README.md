@@ -1,46 +1,70 @@
 # Lumina-Agent · 微光
 
-面向长期相处的个性化虚拟人物 Agent。对话、提取和记忆共同维护一个人物，生活事件在后台独立推进。
+面向仿真人聊天的可复用系统框架。旧业务代码、测试和启动入口已清理，当前只有目录、设计文档和正式创表 SQL，没有可运行服务或可用 SDK。
 
-已接入的首版链路：
+## 库与服务宿主
 
-- 生成完整人物候选，只展示表面介绍；确认后拥有独立背景、往事、伙伴和目标。旧基础角色可完成首次正式创建，保留世界与聊天。
-- 对话按需调用记忆工具，先评价感受与回应意愿，再表达；支持沉默、延迟、拒绝、有动机的隐瞒、分条消息和等待短句。
-- MySQL 保存权威记忆与观察来源，Chroma 提供可重建语义索引；支持纠正、强化、淡忘与保守的成长整理。未配置 Embedding 时使用关键词召回。
-- 持久后台任务推进生活、关系、目标和约定；允许没有新事件，支持手机感知与生活中断，旧任务不得发送迟到回复。
-- 朋友圈按显式受众显示，支持用户点赞评论和伙伴评论。多模态使用配置的识图、声音理解、图片生成、语音识别与合成模型。
-- 桌面端与 Flutter 端使用同一个人物、聊天、配置和朋友圈；语音通话使用连续音频轮次、插话作废和分句播出确认。
+计划以一个 Python 发行包提供八个可独立导入的系统，发行名沿用 `lumina-agent`，导入命名空间为 `imagent`。系统通过明确契约接收依赖，宿主选择并组装系统、策略和适配器。具体 API 和包构建后续实现。
 
-以上是首版实现范围。真实人物体验、多模态供应方适配和长期运行质量需要继续验证，不等同于已经达到真人效果。
-
-## 运行
-
-保留现有 25 张 `imagent_` 表，不需要重建。新数据库只执行一次 [初始化 SQL](docs/sql/imagent_init.sql)，不要删除普通 IM 表。
-
-```bash
-uv sync
-uv run python main.py
+```text
+src/imagent/                    可复用库，按 src 布局组织
+  contracts/                    少量公共类型、范围、时钟和错误契约
+  systems/
+    memory/                     记忆形成、检索、关联、保留状态
+    character_state/            精力、活动、环境、注意力
+    emotion/                    感受、混合和恢复
+    dialogue/                   上下文表达与一次回复调用
+    cognition/                  反思、新认识和修正建议
+    relationship/               关系、信任与交往边界
+    identity/                   身份、性格、价值观和稳定偏好
+    goal_action/                目标、承诺和实际行动
+  application/
+    flows/                      可选的跨系统交流、记忆维护和事件编排
+    reply_control/              连发合并、回复决策和旧结果作废
+  plugins/                      注册、兼容检查和装配，待实现
+  adapters/
+    database/
+      mysql/                    完整宿主的权威数据适配器
+      local_sqlite/             可选派生缓存适配器
+    vector_store/               Chroma 等索引适配器
+    llm/                        文字模型和结构化输出适配器
+    embedding/                  向量模型适配器
+app/                            当前聊天服务的宿主
+  api/                          HTTP/SSE 接入
+  schemas/                      公开 DTO 与库对象之间的转换
+  bootstrap/                    配置、凭据、路径、系统装配和生命周期
+specs/
+  contracts/                    JSON Schema 的唯一规范来源，待编写
+  behavior/                     跨语言共享行为样本，待编写
+tests/
+  unit/                         单元检查
+  integration/                  适配器、事务和宿主集成检查
+  conformance/                  共享契约及行为一致性检查
+docs/                           架构、插件契约与 SQL
+resources/psychology/           保留的研究参考资料
 ```
 
-MySQL 必须可用。通过现有 IM 网关访问时使用 Nacos 注册；单独启动可设 `NACOS__ENABLED=false`。Redis 默认不作为必需依赖。角色在后台服务运行时生活，关掉客户端不会停止，停止服务后不会补算空档内的事件。
+各系统内部按职责保留 domain、application，以及必要的 engines、prompting 子目录。当前叶子目录只放 `.gitkeep`，没有类、接口实现、契约文件或测试样本。
 
-模型主要通过项目根目录 `.env` 配置，模板见 [.env.example](.env.example)。已有 `.env` 时保留原值、补充需要的项；只填写 `MODELS__DIALOGUE__MODEL`、`MODELS__DIALOGUE__BASE_URL`、`MODELS__DIALOGUE__API_KEY`，四个 Agent 就能共用默认模型。可用 `MODELS__MEMORY__MODEL` 等为各 Agent 单独指定模型，多模态按 `vision`、`image`、`asr`、`tts`、`audio_emotion` 分别配置。修改后重启后端。
+系统核心不反向依赖 `app/`。导入系统不自动连接数据库、读取 `.env`、调用模型或启动线程。单独使用时由调用者提供仓储、模型、索引或时钟；完整人物流程由应用编排和统一工作单元管理提交。
 
-桌面端在 `WeChat-Electron-vue-vite` 运行 `npm run dev`；手机端在 `im_app` 运行 `flutter run`。配置好 `.env` 后可直接创建人物，不必先在界面保存模型。用户只切换对话 Agent 的语言模型；提取、记忆、事件及图片、语音能力使用固定服务端配置，不随之切换。完整步骤与模型能力约定见 [运行与体验](docs/运行与体验.md)。
+## 数据归属
+
+完整聊天宿主默认采用：
+
+- **MySQL**：完整聊天、长期记忆正文与关系、人物快照、目标、工作记忆检查点、任务和变化记录。
+- **本地 Chroma**：可重建的向量索引。
+- **本地 SQLite（可选）**：派生缓存及本机索引版本登记。
+
+正式业务表统一使用 `imagent_` 前缀。23 张表是整个宿主的正式创表方案，独立使用系统不自动建库；选择默认适配器时仍须满足其表依赖。其他宿主可以注入自己的存储实现。已有旧表的升级另写迁移，本次没有连接或修改实际数据库。
 
 ## 文档
 
-- [需求分析](docs/需求分析.md)
-- [架构设计](docs/架构设计.md)
-- [设计文档：表结构、当前接口与完整 DDL](docs/设计文档.md)
-- [代码导读：目录地图、调用链与阅读顺序](docs/代码导读.md)
-- [运行、模型配置与体验检查](docs/运行与体验.md)
-- [资源目录与心理知识说明](resources/README.md)
+- [系统架构：八系统职责、依赖方向与执行流程](docs/架构设计.md)
+- [插件与跨语言契约：独立导入、策略替换、打包和 Python/TypeScript 对照](docs/插件与跨语言契约.md)
+- [MySQL 与本地数据的归属及初始化说明](docs/sql/README.md)
+- [MySQL 正式创表文件](docs/sql/mysql/imagent_init.sql)
+- [可选本地 SQLite 创表文件](docs/sql/sqlite/imagent_local_init.sql)
+- [参考资源说明](resources/README.md)
 
-## 检查
-
-```bash
-uv run python -m unittest discover -s tests -p "test_*.py"
-```
-
-`IMAGENT_TEST_MYSQL=1` 开启独立测试库验证；测试只创建和删除随机命名的测试库。`IMAGENT_TEST_LIVE_MODEL=1` 额外调用当前默认模型的小样本测试。普通测试、模拟模型的事务验证、真实供应方调用和人工体验分别记录。
+`.env`、`.env.example`、`pyproject.toml`、`uv.lock`、Git 历史和参考资料保留。依赖清单仍是旧服务配置，尚未配置库构建和按适配器拆分的可选依赖；后续随首批实现一起调整。当前没有服务启动、SDK 安装或业务测试命令。
