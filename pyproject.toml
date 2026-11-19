@@ -1,33 +1,28 @@
 [project]
 name = "lumina-agent"
 version = "0.1.0"
-description = "Lumina-Agent · 微光，个性化情感聊天 Agent 服务"
+description = "Lumina-Agent · 微光，可复用的数字人物系统与服务宿主"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "cryptography>=46.0.0",
-    "tzdata>=2025.2",
-    "httpx>=0.28.1",
-    "python-multipart>=0.0.20",
-    "pydantic-settings>=2.10.0",
-    "python-dotenv>=1.1.0",
-    "chromadb>=1.5.9",
-    "dbutils>=3.1.2",
-    "fastapi[standard]>=0.141.1",
-    "langchain>=1.4.0",
-    "langchain-core>=1.6.2",
-    "langchain-deepseek>=1.1.0",
-    "langchain-ollama>=1.1.0",
-    "langchain-openai>=1.6.2",
-    "langgraph>=1.2.11",
-    "loguru>=0.7.3",
-    "nacos-sdk-python>=3.2.0",
-    "openai>=3.11.0",
-    "pymysql>=1.2.0",
-    "redis>=8.1.0",
+dependencies = ["pydantic>=2.13.0,<3"]
+
+[project.optional-dependencies]
+mysql = ["pymysql>=1.2.0,<2", "dbutils>=3.1.2,<4", "cryptography>=46.0.0"]
+redis = ["redis>=8.1.0,<9"]
+nacos = ["nacos-sdk-python>=3.2.0,<3.3"]
+server = [
+    "lumina-agent[mysql,redis,nacos]",
+    "fastapi>=0.141.1,<1",
+    "uvicorn>=0.52.0,<1",
+    "pydantic-settings>=2.10.0,<3",
 ]
 
 [dependency-groups]
-dev = [
-    "langgraph-cli[inmem]>=0.4.40",
-]
+dev = ["httpx>=0.28.1,<1"]
+
+[build-system]
+requires = ["uv_build>=0.11.14,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "imagent"

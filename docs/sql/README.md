@@ -1,13 +1,13 @@
 # 数据存储归属与目标 SQL
 
-本目录是完整 imAgent 聊天宿主的正式创表设计。旧业务实现已清理，src/imagent 和 app 目前只有目录占位；后续适配器按这份 SQL 实现仓储。MySQL 保存权威数据，本地保存可重建的派生数据。
+本目录是完整 imAgent 聊天宿主的正式创表设计。当前已实现八系统基础领域模型和连接启动，业务仓储后续按这份 SQL 实现。MySQL 保存权威数据，本地保存可重建的派生数据。服务启动自动执行 SQLite 缓存初始化 SQL；MySQL 创表仍需手动执行。
 
 | 文件/位置 | 用途 | 当前状态 |
 | --- | --- | --- |
 | [mysql/imagent_init.sql](mysql/imagent_init.sql) | MySQL 8.0.16+ 的 23 张正式业务表，前缀 imagent_ | 新架构创表文件，不是旧版升级或数据导入 |
 | [sqlite/imagent_local_init.sql](sqlite/imagent_local_init.sql) | 可选 SQLite 的 2 张本地缓存/索引登记表 | 可重复初始化，不升级已存在的表结构 |
 | resources/storage/chroma/ | Chroma 自己管理的向量文件 | 没有额外的手写 SQL，也不直接改 Chroma 内部 SQLite |
-| resources/storage/runtime/imagent-cache.sqlite3 | 后续本地 SQLite 的建议位置 | 本次没有创建真实数据库 |
+| resources/storage/runtime/imagent-cache.sqlite3 | 本地 SQLite 默认位置 | 启动时自动创建文件和两张缓存表，可配置路径或关闭 |
 
 新服务及测试后续统一使用上表按数据库分类的路径。旧版 SQL、测试和业务实现不在当前框架中保留；已有数据库的升级仍需另写迁移脚本。
 
@@ -25,7 +25,7 @@
 | 可恢复任务、实际变化、消息投递 | runtime_task / runtime_trace / outbox | 普通应用日志可另落文件 | 不能因本地缓存丢失而丢掉唯一待办或已保存的回复 |
 | 向量与本机索引版本登记 | 主库保存可重建的记忆和索引任务 | Chroma；SQLite local_vector_entry 可选 | 向量更新发生在主库事务之后，需要失败重试 |
 
-SQLite 对第一版不是强制依赖。可以先用 MySQL + 内存窗口 + Chroma；需要热启动缓存时再启用这份本地 DDL。
+SQLite 默认启用并在启动时初始化。可用 `LOCAL_SQLITE__ENABLED=false` 关闭，使用 MySQL + 内存窗口 + Chroma；用 `LOCAL_SQLITE__PATH` 修改文件位置，相对路径按项目根目录解析。
 
 ## 独立系统与存储插件
 
@@ -95,7 +95,7 @@ SOURCE docs/sql/mysql/imagent_init.sql;
 
 也可在数据库图形工具中选库、打开 SQL 文件执行。文件没有 DROP，也没有演示用户、对话或真实密钥。MySQL DDL 不是整文件事务；中途失败要检查已创建内容，不能假设自动恢复为空库。不要重复执行首次建表脚本。
 
-如果后续启用本地缓存，在项目根目录用 Python 标准库初始化：
+启用本地缓存后，服务启动会读取本目录 SQLite SQL 自动初始化，无需手动执行。需要单独初始化文件时，也可在项目根目录运行下面的标准库示例：
 
 ```python
 from pathlib import Path
