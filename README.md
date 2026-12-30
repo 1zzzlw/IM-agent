@@ -132,6 +132,11 @@ uv run --extra server python -m unittest discover -s tests -v
 
 ## 文档
 
+- [01 项目需求文档](docs/01-项目需求文档.md)
+- [02 项目功能文档](docs/02-项目功能文档.md)
+- [03 人物行为与多 Agent 协作规则](docs/03-人物行为与多Agent协作规则.md)
+- [04 典型场景与验收标准](docs/04-典型场景与验收标准.md)
+- [05 项目开发计划表](docs/05-项目开发计划表.md)
 - [系统架构：八系统职责、依赖方向与执行流程](docs/架构设计.md)
 - [插件与跨语言契约：独立导入、策略替换、打包和 Python/TypeScript 对照](docs/插件与跨语言契约.md)
 - [MySQL 与本地数据的归属及初始化说明](docs/sql/README.md)
